@@ -58,6 +58,50 @@ test("a consumer extends the public tsconfig and checks its own sources", async 
   ).toBe(true);
 });
 
+test.each([ts.ModuleResolutionKind.Bundler, ts.ModuleResolutionKind.NodeNext])(
+  "consumer preset imports typecheck with module resolution %s",
+  async (moduleResolution) => {
+    const path = await consumer();
+    const sourcePath = join(path, "presets.ts");
+    await writeFile(
+      sourcePath,
+      `import prettier from '@cottontail/astro-kit/prettier';
+import unlighthouse from '@cottontail/astro-kit/unlighthouse';
+
+const prettierOverride: typeof prettier = { ...prettier, singleQuote: true };
+const unlighthouseOverride: typeof unlighthouse = {
+  ...unlighthouse,
+  ci: { ...unlighthouse.ci, budget: 95 },
+  scanner: { ...unlighthouse.scanner, maxRoutes: 40 },
+};
+const reporter: 'jsonExpanded' = unlighthouseOverride.ci.reporter;
+// @ts-expect-error Config options must remain typed, not any.
+const invalidPrettier: typeof prettier = { ...prettier, singleQuote: 'yes' };
+// @ts-expect-error Budgets must remain numeric, not any.
+const invalidBudget: typeof unlighthouse.ci.budget = '95';
+`,
+    );
+    const program = ts.createProgram([sourcePath], {
+      strict: true,
+      noEmit: true,
+      types: [],
+      target: ts.ScriptTarget.ESNext,
+      module:
+        moduleResolution === ts.ModuleResolutionKind.NodeNext
+          ? ts.ModuleKind.NodeNext
+          : ts.ModuleKind.ESNext,
+      moduleResolution,
+    });
+    expect(
+      ts
+        .getPreEmitDiagnostics(program)
+        .map((diagnostic) =>
+          ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"),
+        ),
+    ).toEqual([]);
+  },
+);
+
 test("shared Prettier config formats Astro and supports local option overrides", async () => {
   const source =
     '---\nconst title="Example"\n---\n<html><head><title>{title}</title></head><body><h1>{title}</h1></body></html>';

@@ -15,8 +15,14 @@
     "./content": "./content/index.ts",
     "./redirects": "./redirects/index.ts",
     "./tsconfig.json": "./config/tsconfig.json",
-    "./prettier": "./config/prettier.js",
-    "./unlighthouse": "./config/unlighthouse.js"
+    "./prettier": {
+      "types": "./config/prettier.d.ts",
+      "default": "./config/prettier.js"
+    },
+    "./unlighthouse": {
+      "types": "./config/unlighthouse.d.ts",
+      "default": "./config/unlighthouse.js"
+    }
   },
   "engines": {
     "node": ">=22.23.4"
