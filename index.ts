@@ -1,0 +1,108 @@
+import sitemap, { type SitemapOptions } from "@astrojs/sitemap";
+import type { AstroIntegration } from "astro";
+import { existsSync } from "node:fs";
+import { protectOutputHtml } from "./internal/preview-output.ts";
+
+export interface CottontailKitOptions {
+  site?: string;
+  siteEnv?: string;
+  sitemap?: SitemapOptions | false;
+  robots?: false;
+}
+
+/** Preview protection is decided at build time, including explicit option overrides. */
+export default function cottontailKit(
+  options: CottontailKitOptions = {},
+): AstroIntegration {
+  let production = false;
+  return {
+    name: "@cottontail/astro-kit",
+    hooks: {
+      "astro:config:setup": ({
+        config,
+        updateConfig,
+        injectRoute,
+        addMiddleware,
+      }) => {
+        production = (options.siteEnv ?? process.env.SITE_ENV) === "production";
+        const site = options.site ?? config.site;
+        if (!site && (production || options.sitemap !== false)) {
+          throw new Error(
+            "cottontailKit requires an absolute site URL in Astro config or options.site.",
+          );
+        }
+        if (site && !/^https?:$/.test(new URL(site).protocol)) {
+          throw new Error("cottontailKit site must use http or https.");
+        }
+        const sitemapOptions = options.sitemap || {};
+        const base = config.base.replace(/^\/+|\/+$/g, "");
+        const sitemapUrl =
+          site && options.sitemap !== false
+            ? new URL(
+                `${base ? `${base}/` : ""}${sitemapOptions.filenameBase ?? "sitemap"}-index.xml`,
+                `${site.replace(/\/+$/, "")}/`,
+              ).href
+            : undefined;
+        const settings = { production, site, sitemapUrl };
+        updateConfig({
+          ...(site ? { site } : {}),
+          integrations:
+            options.sitemap === false
+              ? []
+              : [
+                  sitemap({
+                    ...sitemapOptions,
+                    // A custom filter or external sitemap must never expose preview URLs.
+                    ...(!production
+                      ? { customPages: [], customSitemaps: [] }
+                      : {}),
+                    filter: (page) =>
+                      production && (sitemapOptions.filter?.(page) ?? true),
+                  }),
+                ],
+          vite: {
+            plugins: [
+              {
+                name: "cottontail-kit-settings",
+                resolveId(id) {
+                  if (id === "virtual:cottontail-kit/settings")
+                    return `\0${id}`;
+                },
+                load(id) {
+                  if (id === "\0virtual:cottontail-kit/settings") {
+                    return `export default ${JSON.stringify(settings)};`;
+                  }
+                },
+              },
+            ],
+          },
+        });
+        if (options.robots !== false) {
+          if (existsSync(new URL("robots.txt", config.publicDir))) {
+            throw new Error(
+              "Remove public/robots.txt or set cottontailKit({ robots: false }) to own that file.",
+            );
+          }
+          injectRoute({
+            pattern: "/robots.txt",
+            entrypoint: new URL("./routes/robots.txt.ts", import.meta.url),
+            prerender: true,
+          });
+        }
+        if (!production) {
+          addMiddleware({
+            entrypoint: new URL(
+              "./internal/preview-middleware.ts",
+              import.meta.url,
+            ),
+            order: "pre",
+          });
+        }
+      },
+      "astro:build:done": async ({ dir }) => {
+        // Public HTML and static redirect pages do not pass through middleware.
+        if (!production) await protectOutputHtml(dir);
+      },
+    },
+  };
+}
