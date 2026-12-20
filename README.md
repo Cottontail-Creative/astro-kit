@@ -277,7 +277,9 @@ A mirror site's complete minimal `package.json`:
 
 Put `24` in `.nvmrc`, commit the captured files under `mirror/`, install, and run `pnpm build`. The bin reads the current directory's `mirror/` and replaces `dist/`; it does not fetch a site. Missing/empty input, symlinks, and special files fail with a nonzero exit. Validation and staging precede replacement of the previous output.
 
-With `SITE_ENV=production`, file bytes are copied unchanged, including any existing robots file; none is invented if absent. With `SITE_ENV` unset or any other value, all `.html`/`.htm` files (including uppercase extensions and nested files) receive `noindex, nofollow`, and `dist/robots.txt` disallows all crawling. Assets and source files are unchanged. Keep `dist/` and `.mirror-build-*/` ignored.
+With `SITE_ENV=production`, file bytes are copied unchanged, including any existing robots file and sitemaps; no robots file is invented if absent. With `SITE_ENV` unset or any other value, all `.html`/`.htm` files (including uppercase extensions and nested files) receive `noindex, nofollow`, and `dist/robots.txt` disallows all crawling. Extensionless files also receive the directive when they begin with `<!doctype html` or `<html`, case-insensitively, after optional whitespace and a UTF-8 BOM. HTML is read and written with a byte-preserving Latin-1 mapping, so the ASCII directive can be inserted without corrupting Latin-1 or UTF-8 content.
+
+Preview builds replace every `sitemap*.xml` and `wp-sitemap*.xml` at any depth with an empty sitemap: `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"/>`, or an empty `<sitemapindex>` with the same namespace for index files. Production preserves their original bytes. Other assets and all source files remain unchanged. Keep `dist/` and `.mirror-build-*/` ignored.
 
 ## Shared configs
 

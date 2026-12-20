@@ -9,7 +9,7 @@ import {
   rm,
   writeFile,
 } from "node:fs/promises";
-import { join } from "node:path";
+import { basename, extname, join } from "node:path";
 import { noindexHtml } from "../internal/noindex-html.js";
 
 /** @param {string} path */
@@ -68,8 +68,29 @@ async function buildMirror() {
     await cp(mirror, staging, { recursive: true });
     if (process.env.SITE_ENV !== "production") {
       for (const file of await filesIn(staging)) {
-        if (/\.html?$/i.test(file)) {
-          await writeFile(file, noindexHtml(await readFile(file, "utf8")));
+        if (/^(?:wp-)?sitemap.*\.xml$/i.test(basename(file))) {
+          const xml = await readFile(file, "latin1");
+          const root = /<(?:[\w.-]+:)?sitemapindex(?:\s|\/?>)/i.test(
+            xml.replace(/<!--[\s\S]*?-->/g, ""),
+          )
+            ? "sitemapindex"
+            : "urlset";
+          await writeFile(
+            file,
+            `<${root} xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"/>`,
+          );
+        } else if (/\.html?$/i.test(file) || extname(file) === "") {
+          // Latin-1 maps every byte one-to-one; the inserted markup is ASCII.
+          const html = await readFile(file, "latin1");
+          // Preserve a UTF-8 BOM without presenting its Latin-1 bytes to the parser.
+          const bom = html.startsWith("\xEF\xBB\xBF") ? html.slice(0, 3) : "";
+          const body = html.slice(bom.length);
+          if (
+            /\.html?$/i.test(file) ||
+            /^\s*(?:<!doctype\s+html\b|<html(?:\s|>))/i.test(body)
+          ) {
+            await writeFile(file, bom + noindexHtml(body), "latin1");
+          }
         }
       }
       await writeFile(

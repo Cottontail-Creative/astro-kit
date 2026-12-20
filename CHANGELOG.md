@@ -4,6 +4,7 @@
 
 Initial v0.1.0 development; no release tag yet:
 
+- Harden mirror previews by emptying nested sitemap URL sets/indexes, preserving HTML bytes across encodings, and protecting extensionless HTML; production remains byte-identical.
 - Reject committed public sitemap XML and separate `@astrojs/sitemap` integrations in every environment so they cannot expose preview URLs.
 - Fail builds when a configured redirect shadows a page or endpoint, treating trailing-slash variants as the same path and naming both sources.
 - Ship public type declarations for the Prettier and Unlighthouse presets so strict TypeScript consumers can import and extend them.
