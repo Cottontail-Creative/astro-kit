@@ -4,6 +4,8 @@
 
 Initial v0.1.0 development:
 
+- Export shared Astro-strict TypeScript, Astro-aware Prettier, and Unlighthouse configs (budget 90, 200 routes, expanded JSON report).
+
 - Add the plain-JavaScript `mirror-build` bin with unchanged production copies, preview noindex/robots protection, and missing/empty source checks.
 - Share parser-based noindex insertion between Astro and mirror builds, preserving existing markup outside the inserted directive.
 

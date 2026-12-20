@@ -1,4 +1,5 @@
 {
+  "extends": "./config/tsconfig.json",
   "compilerOptions": {
     "target": "ES2023",
     "module": "ESNext",
@@ -11,6 +12,12 @@
     "skipLibCheck": true,
     "types": ["node", "astro/client"]
   },
-  "include": ["**/*.ts", "**/*.astro", "bin/**/*.js", "internal/**/*.js"],
+  "include": [
+    "**/*.ts",
+    "**/*.astro",
+    "bin/**/*.js",
+    "internal/**/*.js",
+    "config/**/*.js"
+  ],
   "exclude": ["node_modules", "**/dist", "**/.astro"]
 }
