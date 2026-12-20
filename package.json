@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "description": "Shared Astro integration and site plumbing for Cottontail Creative",
   "type": "module",
+  "bin": {
+    "mirror-build": "./bin/mirror-build.js"
+  },
   "exports": {
     ".": "./index.ts",
     "./robots.txt.ts": "./routes/robots.txt.ts",
@@ -20,11 +23,12 @@
     "lint": "prettier --check .",
     "typecheck": "tsc --noEmit && astro check",
     "test": "vitest run",
-    "build": "pnpm typecheck && vitest run test/build.test.ts test/content.test.ts"
+    "build": "pnpm typecheck && vitest run test/build.test.ts test/content.test.ts test/mirror.test.ts"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.8",
     "csv-parse": "^7.0.3",
+    "parse5": "^8.1.1",
     "schema-dts": "^2.1.0"
   },
   "peerDependencies": {

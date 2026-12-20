@@ -6,9 +6,11 @@
     "strict": true,
     "noEmit": true,
     "allowImportingTsExtensions": true,
+    "allowJs": true,
+    "checkJs": true,
     "skipLibCheck": true,
     "types": ["node", "astro/client"]
   },
-  "include": ["**/*.ts", "**/*.astro"],
+  "include": ["**/*.ts", "**/*.astro", "bin/**/*.js", "internal/**/*.js"],
   "exclude": ["node_modules", "**/dist", "**/.astro"]
 }

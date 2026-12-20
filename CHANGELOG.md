@@ -4,6 +4,9 @@
 
 Initial v0.1.0 development:
 
+- Add the plain-JavaScript `mirror-build` bin with unchanged production copies, preview noindex/robots protection, and missing/empty source checks.
+- Share parser-based noindex insertion between Astro and mirror builds, preserving existing markup outside the inserted directive.
+
 - Define `redirects.csv`, export its parser/file validator and `loadRedirects()` for Astro's static meta-refresh fallback.
 
 - Add unstyled `Form.astro` with site-local forms config, a honeypot, redirect fields, and Turnstile loaded once per form page.

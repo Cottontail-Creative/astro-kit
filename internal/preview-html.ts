@@ -1,24 +1,5 @@
-const directive = '<meta name="robots" content="noindex, nofollow">';
-
-/** Also covers HTML endpoints and pages that do not use the kit's Seo component. */
-export function noindexHtml(html: string): string {
-  if (
-    /<head(?:\s[^>]*)?><meta name="robots" content="noindex, nofollow">/i.test(
-      html,
-    )
-  )
-    return html;
-  if (/<head(?:\s[^>]*)?>/i.test(html)) {
-    return html.replace(/<head(?:\s[^>]*)?>/i, (head) => `${head}${directive}`);
-  }
-  if (/<html(?:\s[^>]*)?>/i.test(html)) {
-    return html.replace(
-      /<html(?:\s[^>]*)?>/i,
-      (root) => `${root}<head>${directive}</head>`,
-    );
-  }
-  return `<head>${directive}</head>${html}`;
-}
+import { noindexHtml } from "./noindex-html.js";
+export { noindexHtml } from "./noindex-html.js";
 
 export async function protectPreviewResponse(
   response: Response,
