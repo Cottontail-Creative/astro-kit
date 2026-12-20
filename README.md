@@ -4,7 +4,7 @@ Shared Astro plumbing for Cottontail sites: SEO, JSON-LD, content validation, fo
 
 Use Node 24 and pnpm 12 (`pnpm@12.30.1` in this repo). Astro consumers install Astro `^7.5.2`; content schemas use Zod 4 through `astro/zod`. The package ships TypeScript and Astro source for Astro's Vite pipeline and plain JavaScript for `mirror-build`. No install-time build or `prepare` script is required. Astro and Prettier are optional peers so mirrors need neither.
 
-The initial `v0.1.0` release is pending template validation and tagging. The tagged dependency examples below become installable after that release; see [RELEASING.md](RELEASING.md).
+See [RELEASING.md](RELEASING.md) for Git-tag releases and consumer validation.
 
 ## Add to an Astro site
 

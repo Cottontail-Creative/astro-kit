@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-Initial v0.1.0 development; no release tag yet:
+## 0.1.0 - 2026-12-20
 
 - Harden mirror previews by emptying nested sitemap URL sets/indexes, preserving HTML bytes across encodings, and protecting extensionless HTML; production remains byte-identical.
 - Reject committed public sitemap XML and separate `@astrojs/sitemap` integrations in every environment so they cannot expose preview URLs.

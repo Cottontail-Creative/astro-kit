@@ -2,7 +2,7 @@
 
 Releases are immutable Git tags in `Cottontail-Creative/astro-kit`, consumed as `github:Cottontail-Creative/astro-kit#semver:^0.1.0`. Do not publish to npm. Source files and the JavaScript bin must work directly from Git without `prepare` or a prebuilt `dist/`.
 
-The initial `v0.1.0` is unreleased. Finish `astro-template` consumer validation before tagging it. During the orchestrated starter-kit build, only the orchestrator creates commits and tags; the commands below are the subsequent maintainer procedure.
+Finish `astro-template` consumer validation before tagging a release. During the orchestrated starter-kit build, only the orchestrator creates commits and tags; the commands below are the subsequent maintainer procedure.
 
 ## Choose a version
 
