@@ -52,12 +52,11 @@ async function build(siteEnv?: string, options = {}) {
     new URL("another-form/index.html", dist),
     "utf8",
   );
-  const redirect = await readFile(
-    new URL("old-about/index.html", dist),
-    "utf8",
-  );
-  expect(redirect).toMatch(/http-equiv="refresh"/i);
-  expect(redirect).toContain("https://example.com/about/");
+  const redirect = await readFile(new URL("_redirects", dist), "utf8");
+  expect(redirect).toBe("/old-about /about/ 301\n/old-home / 301\n");
+  for (const path of ["old-about/index.html", "old-home/index.html"]) {
+    await expect(readFile(new URL(path, dist))).rejects.toThrow();
+  }
   return { xml, html, robots, seo, privatePage, forms, anotherForm, redirect };
 }
 
@@ -169,7 +168,6 @@ test.each([undefined, "preview", "Production"])(
       },
     });
     expect(result.robots).toBe("User-agent: *\nDisallow: /\n");
-    expect(result.redirect).toContain('content="noindex, nofollow"');
     expectForms(result.forms, result.anotherForm);
     expect(result.xml).not.toContain("<loc>");
     expect(result.seo).toContain('content="noindex, nofollow"');
@@ -187,14 +185,14 @@ test.each([undefined, "preview", "Production"])(
 test("explicit siteEnv and site override process environment and Astro config", async () => {
   const result = await build(undefined, {
     siteEnv: "production",
-    site: "https://canonical.example/",
+    site: "https://www.example.com/",
     sitemap: { filenameBase: "pages" },
   });
   expect(result.robots).toContain(
-    "Sitemap: https://canonical.example/pages-index.xml",
+    "Sitemap: https://www.example.com/pages-index.xml",
   );
   expect(result.html[0]).not.toContain("noindex");
-  expect(result.seo).toContain('href="https://canonical.example/seo/"');
+  expect(result.seo).toContain('href="https://www.example.com/seo/"');
   expect(result.seo).not.toContain('name="robots"');
 });
 

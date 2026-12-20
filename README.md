@@ -14,7 +14,7 @@ Merge into the site's `package.json`, keeping its existing Astro dependency and 
 {
   "packageManager": "pnpm@12.30.1",
   "dependencies": {
-    "@cottontail/astro-kit": "github:Cottontail-Creative/astro-kit#semver:^0.1.0"
+    "@cottontail/astro-kit": "github:Cottontail-Creative/astro-kit#semver:^0.2.0"
   }
 }
 ```
@@ -224,40 +224,48 @@ Per-site/per-form recipients, allowed origins, and optional webhook forwarding l
 
 The Worker is a separate implementation after the kits and must be live before a production form cutover. These tests verify markup and routing, not delivery, storage, or real challenge verification. Internal fixtures use a test site key; do not use test keys on production forms.
 
-## Redirect CSV and validation
+## Redirects on Cloudflare Workers
 
-Root `redirects.csv` has no header:
+`cottontailKit()` automatically reads the Astro project root's `redirects.csv` and writes `dist/_redirects` (or the configured `outDir`) at `astro:build:done`, in every `SITE_ENV`. Deploy that directory as Workers static assets to get HTTP redirects. An empty CSV emits an empty file; a missing CSV emits none. No redirect HTML is generated. A committed `public/_redirects` fails the build: the CSV is the single source of truth.
+
+The headerless CSV layout stays:
 
 ```text
 source,target[,status,preserve_query_string,include_subdomains,subpath_matching,preserve_path_suffix]
 ```
 
 ```csv
-example.com/old-about,https://example.com/about/,301,FALSE,FALSE,FALSE,FALSE
+example.com/old-about,https://example.com/about/
+example.com/archive/,https://example.com/news/,301,,FALSE,TRUE,TRUE
 ```
 
-Source is `host/path` without scheme, query, or fragment. Targets are absolute HTTP(S) URLs, including same-site targets. Status defaults to 301 and accepts 301/302/307/308; flags are `TRUE`, `FALSE`, or empty (false). See [the full format and limitations](redirects/FORMAT.md).
+For `site: "https://example.com"` these become:
+
+```text
+/old-about /about/ 301
+/archive/* /news/:splat 301
+```
+
+Sources on the configured site's apex or `www` host become path rules; same-site targets become relative, and external targets stay absolute. Status is explicit (301 default; CSV accepts 301/302/307/308). Static rules precede dynamic rules; the most specific subpath wins. Duplicate sources after host removal fail. Builds enforce Workers' 2,000 static/100 dynamic/1,000-character limits after expansion. Rules override existing assets, so a redirect shadowing a page, endpoint or asset fails, including wildcard matches and trailing-slash variants. See [Cloudflare's format and precedence](https://developers.cloudflare.com/workers/static-assets/redirects/).
+
+**Query preservation is the default.** Empty/omitted `preserve_query_string` means `TRUE`, so ordinary two-column rows work without flags. This changes the former Bulk Redirects default of `FALSE`: Workers is now the applier and preserves incoming queries unless the target supplies a nonempty replacement query ([Cloudflare asset handler](https://github.com/cloudflare/workers-sdk/blob/main/packages/workers-shared/asset-worker/src/handler.ts)). Other omitted flags remain false. Explicit `FALSE` without a nonempty target query still fails. `TRUE` (including empty/omitted) plus a target query also fails; use explicit `FALSE` for a fixed target query. Other unsupported cases, including `include_subdomains=TRUE`, foreign source hosts, literal Workers pattern syntax, ambiguous suffix slash joining and limits, fail with record attribution instead of changing behavior. Suffix preservation requires matching trailing-slash styles on source and target; bare paths produce an exact rule plus a splat. The [full mapping contract](redirects/FORMAT.md) documents defaults, supported combinations, ordering and failure cases.
 
 ```ts
 import {
-  loadRedirects,
-  validateRedirects,
   parseRedirects,
+  validateRedirects,
   type RedirectRecord,
 } from "@cottontail/astro-kit/redirects";
 
-const astroRedirects = loadRedirects();
 const records: RedirectRecord[] = validateRedirects("redirects.csv");
 const parsed = parseRedirects("example.com/old,https://example.com/new");
 ```
 
-File functions are synchronous, default to `redirects.csv` relative to the working directory, and also accept file URLs. Invalid or missing files throw; empty files are valid. Records contain `source`, `target`, `status`, `preserveQueryString`, `includeSubdomains`, `subpathMatching`, and `preservePathSuffix`.
+These synchronous validators retain the CSV flags and validate syntax/values; they do not establish Workers representability or check destination files. Invalid/missing files throw, empty files are valid, and file URLs are accepted. Shared CI checks same-site destination files; its separate Workers update must also verify `_redirects` and absence of meta-refresh pages.
 
-`loadRedirects` strips source hosts and returns Astro redirects. On static hosting these are meta-refresh pages, not HTTP 301 responses. It cannot implement request query preservation, host/subdomain matching, or arbitrary subpath matching. Identical paths with conflicting destinations/statuses throw. The standalone validator does not check built destination files; the shared `ci/astro.yml` additionally checks same-site targets exist in `dist/` and uses the same absolute-target contract.
+`loadRedirects()` is deprecated: it warns and returns `{}` so existing default calls no longer create Astro meta-refresh pages. The integration performs loading and validation. Remove its import and `redirects: loadRedirects()` from Astro config. Custom loader paths throw with migration guidance; move those CSVs to the Astro project root. Ordinary static servers and Astro dev/preview do not apply `_redirects`; test HTTP behavior through Workers tooling. This kit generates files and does not deploy or change Cloudflare settings.
 
-With `cottontailKit()` enabled, a build fails if a configured redirect shadows a page or endpoint, including injected routes. Trailing-slash variants count as the same path. The error names the redirect configuration and the page/endpoint source; remove the redirect or move the page before rebuilding. This applies in production and previews.
-
-Actual HTTP redirects remain a migration decision: Aidan imports Bulk Redirects, or a separate redirects Worker applies this file. The kit does not deploy either, and redirects do not belong in `static-forms`.
+For the next `astro-template` commit: remove that import/config property; update the dependency to `#semver:^0.2.0` and refresh its lockfile when the tag exists; the fixture CSV needs no `TRUE` addition: omit its current explicit `FALSE`, using the two-column row `example.com/old-about,https://example.com/about/`; replace redirect-HTML assertions with `_redirects` content and no-source-HTML assertions, lowering the fixture HTML count from seven to six. Update redirect documentation and add the planned Workers assets configuration. Mirror instructions must set `mirror-build --site https://example.com` when the CSV has records.
 
 ## Mirror builds without Astro
 
@@ -268,16 +276,18 @@ A mirror site's complete minimal `package.json`:
   "private": true,
   "type": "module",
   "packageManager": "pnpm@12.30.1",
-  "scripts": { "build": "mirror-build" },
+  "scripts": { "build": "mirror-build --site https://example.com" },
   "dependencies": {
-    "@cottontail/astro-kit": "github:Cottontail-Creative/astro-kit#semver:^0.1.0"
+    "@cottontail/astro-kit": "github:Cottontail-Creative/astro-kit#semver:^0.2.0"
   }
 }
 ```
 
-Put `24` in `.nvmrc`, commit the captured files under `mirror/`, install, and run `pnpm build`. The bin reads the current directory's `mirror/` and replaces `dist/`; it does not fetch a site. Missing/empty input, symlinks, and special files fail with a nonzero exit. Validation and staging precede replacement of the previous output.
+Put `24` in `.nvmrc`, commit the captured files under `mirror/`, install, and run `pnpm build`. Replace the example `--site` URL with the canonical production origin; it is required for nonempty `redirects.csv`. The bin reads the current directory's `mirror/` and replaces `dist/`; it does not fetch a site. Missing/empty input, symlinks, and special files fail with a nonzero exit. Validation and staging precede replacement of the previous output.
 
-With `SITE_ENV=production`, file bytes are copied unchanged, including any existing robots file and sitemaps; no robots file is invented if absent. With `SITE_ENV` unset or any other value, all `.html`/`.htm` files (including uppercase extensions and nested files) receive `noindex, nofollow`, and `dist/robots.txt` disallows all crawling. Extensionless files also receive the directive when they begin with `<!doctype html` or `<html`, case-insensitively, after optional whitespace and a UTF-8 BOM. HTML is read and written with a byte-preserving Latin-1 mapping, so the ASCII directive can be inserted without corrupting Latin-1 or UTF-8 content.
+The root `redirects.csv` produces `dist/_redirects` under the same mapping and failure rules as Astro. `public/_redirects` and `mirror/_redirects` are forbidden. Redirect collisions and CSV failures leave the previous output intact.
+
+With `SITE_ENV=production`, captured file bytes are copied unchanged, including any existing robots file and sitemaps; no robots file is invented if absent. With `SITE_ENV` unset or any other value, all `.html`/`.htm` files (including uppercase extensions and nested files) receive `noindex, nofollow`, and `dist/robots.txt` disallows all crawling. Extensionless files also receive the directive when they begin with `<!doctype html` or `<html`, case-insensitively, after optional whitespace and a UTF-8 BOM. HTML is read and written with a byte-preserving Latin-1 mapping, so the ASCII directive can be inserted without corrupting Latin-1 or UTF-8 content.
 
 Preview builds replace every `sitemap*.xml` and `wp-sitemap*.xml` at any depth with an empty sitemap: `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"/>`, or an empty `<sitemapindex>` with the same namespace for index files. Production preserves their original bytes. Other assets and all source files remain unchanged. Keep `dist/` and `.mirror-build-*/` ignored.
 

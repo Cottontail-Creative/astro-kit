@@ -31,16 +31,14 @@ test.each([
       );
       await writeFile(
         `${fixture}/redirects.csv`,
-        `example.com${path},https://example.com/target/\n`,
+        `example.com${path},https://example.com/target/,,TRUE\n`,
       );
       await writeFile(
         `${fixture}/astro.config.mjs`,
         `
       import kit from '../../index.ts';
-      import { loadRedirects } from '../../redirects/index.ts';
       export default {
         site: 'https://example.com',
-        redirects: loadRedirects(new URL('./redirects.csv', import.meta.url)),
         integrations: [kit()],
       };
     `,

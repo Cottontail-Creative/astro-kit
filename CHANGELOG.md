@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 0.2.0 - 2026-12-20
+
+- Generate Cloudflare Workers static-assets `_redirects` at Astro build completion in every environment and in standalone mirror builds, using one shared JavaScript parser/converter.
+- Map apex/www hosts to local paths, retain external targets and explicit statuses, order static rules before the most specific subpath rules, and reject duplicates, unsupported semantics, loops and Workers limits with record attribution.
+- Fail when query removal cannot be represented: Workers retains incoming queries unless the target has a nonempty replacement query. Change empty/omitted `preserve_query_string` from the Bulk Redirects default `FALSE` to `TRUE`, because Workers is now the applier and preserves queries by default. Two-column rows work without flags; other flags still default to false. Explicit `FALSE` without a fixed target query and `TRUE` (including empty/omitted) with a target query still fail. Suffix preservation requires matching trailing-slash styles on both sides.
+- Deprecate `loadRedirects()` as a warning-producing empty-map shim, eliminating CSV meta-refresh pages. Custom loader paths now give a migration error; the integration owns the project-root CSV.
+- Keep page/endpoint collision failures independently of Astro redirects and extend them to wildcard rules, generated pages, public assets and mirror files. Reject site-owned `public/_redirects` and `mirror/_redirects`.
+- Document the template changes, Workers semantics and mirror `--site` option. Prepared only; tagging and consumer verification remain release gates.
+
 ## 0.1.0 - 2026-12-20
 
 - Harden mirror previews by emptying nested sitemap URL sets/indexes, preserving HTML bytes across encodings, and protecting extensionless HTML; production remains byte-identical.

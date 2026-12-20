@@ -2,7 +2,6 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
 import { afterEach, expect, test } from "vitest";
 import {
   loadRedirects,
@@ -26,18 +25,42 @@ async function csvFile(csv: string) {
   return path;
 }
 
-test("two-column rows use 301 and false for every CSV flag", () => {
+test("two-column rows use 301, preserve queries, and leave other flags false", () => {
   expect(parseRedirects("example.com/old,https://example.com/new")).toEqual([
     {
       source: "example.com/old",
       target: "https://example.com/new",
       status: 301,
-      preserveQueryString: false,
+      preserveQueryString: true,
       includeSubdomains: false,
       subpathMatching: false,
       preservePathSuffix: false,
     },
   ]);
+});
+
+test.each(["", ",301", ",301,", ",301,,,,", ",301,TRUE"])(
+  "query preservation defaults to true for columns %s",
+  (columns) => {
+    expect(
+      parseRedirects(`example.com/old,https://example.com/new${columns}`)[0],
+    ).toMatchObject({
+      preserveQueryString: true,
+      includeSubdomains: false,
+      subpathMatching: false,
+      preservePathSuffix: false,
+    });
+  },
+);
+
+test("explicit FALSE remains false with or without a fixed target query", () => {
+  for (const query of ["", "?fixed=1"]) {
+    expect(
+      parseRedirects(
+        `example.com/old,https://example.com/new${query},301,FALSE`,
+      )[0].preserveQueryString,
+    ).toBe(false);
+  }
 });
 
 test("parses BOM, CRLF, quoted commas, blank lines, and omitted columns", () => {
@@ -86,6 +109,8 @@ test.each([
   ["example.com/old,https://example.com/new,301,true", "boolean"],
   ["example.com/old,https://example.com/new,301,1", "boolean"],
   ["example.com/old,https://example.com/new?fixed=1,301,TRUE", "query"],
+  ["example.com/old,https://example.com/new?fixed=1", "explicit FALSE"],
+  ["example.com/old,https://example.com/new?fixed=1,301,", "explicit FALSE"],
   ["example.com/old,https://example.com/old", "same URL"],
   ['"example.com/old\npath",https://example.com/new', "source"],
 ])("rejects invalid row %s", (csv, reason) => {
@@ -103,7 +128,7 @@ test("rejects malformed CSV quoting and duplicate normalized source URLs", () =>
   ).toThrow(/line 2.*duplicate/);
 });
 
-test("file validator returns flags while Astro conversion retains exact paths, target queries, and statuses", async () => {
+test("file validator retains flags without creating Astro routes", async () => {
   const path = await csvFile(
     "example.com/old,https://example.com/new?fixed=1,308,FALSE,TRUE,TRUE,TRUE",
   );
@@ -112,30 +137,26 @@ test("file validator returns flags while Astro conversion retains exact paths, t
     subpathMatching: true,
     preservePathSuffix: true,
   });
-  expect(loadRedirects(pathToFileURL(path))).toEqual({
-    "/old": { destination: "https://example.com/new?fixed=1", status: 308 },
-  });
 });
 
-test("identical host aliases merge but conflicting host-stripped paths fail", async () => {
-  const same = await csvFile(
-    "example.com/old,https://example.com/new\nwww.example.com/old,https://example.com/new",
+test("deprecated loader returns an empty map and refuses custom paths", () => {
+  expect(loadRedirects()).toEqual({});
+  expect(loadRedirects("redirects.csv")).toEqual({});
+  expect(() => loadRedirects("custom.csv")).toThrow(
+    "move the CSV to the Astro project root",
   );
-  expect(Object.keys(loadRedirects(same))).toEqual(["/old"]);
-  const conflicting = await csvFile(
-    "example.com/old,https://example.com/new\nother.example/old,https://other.example/different",
+  expect(() => loadRedirects(new URL("file:///custom.csv"))).toThrow(
+    "deprecated",
   );
-  expect(() => loadRedirects(conflicting)).toThrow("conflicting redirects");
 });
 
-test("empty files give an empty map and missing files fail", async () => {
+test("empty files are valid and missing files fail validation", async () => {
   const path = await csvFile("");
   expect(validateRedirects(path)).toEqual([]);
-  expect(loadRedirects(path)).toEqual({});
-  expect(() => loadRedirects(`${path}.missing`)).toThrow();
+  expect(() => validateRedirects(`${path}.missing`)).toThrow();
 });
 
-test("default path loads redirects.csv from the caller's working directory without a package build", async () => {
+test("default validation and deprecated loader work without a package build", async () => {
   const path = await csvFile("example.com/old,https://example.com/new");
   const moduleUrl = new URL("../redirects/index.ts", import.meta.url).href;
   const result = execFileSync(
@@ -147,8 +168,5 @@ test("default path loads redirects.csv from the caller's working directory witho
     ],
     { cwd: join(path, ".."), encoding: "utf8" },
   );
-  expect(JSON.parse(result)).toEqual({
-    map: { "/old": { destination: "https://example.com/new", status: 301 } },
-    count: 1,
-  });
+  expect(JSON.parse(result)).toEqual({ map: {}, count: 1 });
 });

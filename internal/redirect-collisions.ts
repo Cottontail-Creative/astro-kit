@@ -2,22 +2,29 @@ import type { AstroConfig, IntegrationResolvedRoute } from "astro";
 import { existsSync, readdirSync } from "node:fs";
 import { extname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  assertRedirectPath,
+  type WorkersRedirect,
+} from "./workers-redirects.js";
 
 const normalize = (path: string) => path.replace(/\/+$/, "") || "/";
 
 function collision(path: string, source: string, entrypoint: string): never {
   throw new Error(
-    `Redirect collision at "${normalize(path)}": Astro config redirects[${JSON.stringify(source)}] (including redirects.csv loaded with loadRedirects) shadows "${entrypoint}". Remove the redirect or move the page/endpoint.`,
+    `Redirect collision at "${normalize(path)}": Astro config redirects[${JSON.stringify(source)}] shadows "${entrypoint}". Remove the redirect or move the page/endpoint.`,
   );
 }
 
 /** Astro removes shadowed filesystem routes before its resolved-routes hook. */
-export function assertFileRedirects(config: AstroConfig): void {
+export function assertFileRedirects(
+  config: AstroConfig,
+  csvRules: WorkersRedirect[] = [],
+): void {
   const redirects = new Map(
     Object.keys(config.redirects).map((path) => [normalize(path), path]),
   );
   const pages = fileURLToPath(new URL("pages/", config.srcDir));
-  if (!redirects.size || !existsSync(pages)) return;
+  if ((!redirects.size && !csvRules.length) || !existsSync(pages)) return;
   const extensions = new Set([
     ".astro",
     ".md",
@@ -47,6 +54,11 @@ export function assertFileRedirects(config: AstroConfig): void {
           .replaceAll("\\", "/")
           .slice(0, -extname(entry.name).length);
         const path = normalize(`/${stem.replace(/(^|\/)index$/, "")}`);
+        assertRedirectPath(
+          csvRules,
+          path,
+          relative(fileURLToPath(config.root), file).replaceAll("\\", "/"),
+        );
         const source = redirects.get(path);
         if (source !== undefined)
           collision(

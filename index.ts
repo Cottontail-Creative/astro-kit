@@ -4,6 +4,13 @@ import { existsSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { protectOutputHtml } from "./internal/preview-output.ts";
 import {
+  assertNoRedirectsFile,
+  assertRedirectAssets,
+  assertRedirectPath,
+  readWorkersRedirects,
+  writeWorkersRedirects,
+} from "./internal/workers-redirects.js";
+import {
   assertFileRedirects,
   assertResolvedRedirects,
 } from "./internal/redirect-collisions.ts";
@@ -23,6 +30,8 @@ export default function cottontailKit(
   options: CottontailKitOptions = {},
 ): AstroIntegration {
   let production = false;
+  let redirects: ReturnType<typeof readWorkersRedirects> = [];
+  let hasRedirectsCsv = false;
   return {
     name: "@cottontail/astro-kit",
     hooks: {
@@ -144,12 +153,21 @@ export default function cottontailKit(
         }
       },
       "astro:config:done": ({ config }) => {
-        assertFileRedirects(config);
+        assertNoRedirectsFile(new URL("_redirects", config.publicDir));
+        const csv = new URL("redirects.csv", config.root);
+        hasRedirectsCsv = existsSync(csv);
+        redirects = readWorkersRedirects(csv, options.site ?? config.site);
+        assertFileRedirects(config, redirects);
       },
       "astro:routes:resolved": ({ routes }) => {
         assertResolvedRedirects(routes);
+        for (const route of routes) {
+          assertRedirectPath(redirects, route.pattern, route.entrypoint);
+        }
       },
       "astro:build:done": async ({ dir }) => {
+        assertRedirectAssets(redirects, fileURLToPath(dir));
+        if (hasRedirectsCsv) writeWorkersRedirects(redirects, dir);
         // Public HTML and static redirect pages do not pass through middleware.
         if (!production) await protectOutputHtml(dir);
       },

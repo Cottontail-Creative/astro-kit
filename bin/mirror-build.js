@@ -11,6 +11,12 @@ import {
 } from "node:fs/promises";
 import { basename, extname, join } from "node:path";
 import { noindexHtml } from "../internal/noindex-html.js";
+import {
+  assertNoRedirectsFile,
+  assertRedirectAssets,
+  readWorkersRedirects,
+  writeWorkersRedirects,
+} from "../internal/workers-redirects.js";
 
 /** @param {string} path */
 async function statIfPresent(path) {
@@ -44,8 +50,17 @@ async function filesIn(directory) {
 }
 
 async function buildMirror() {
+  const args = process.argv.slice(2);
+  if (args.length && (args.length !== 2 || args[0] !== "--site")) {
+    throw new Error("Usage: mirror-build [--site https://example.com]");
+  }
   const mirror = join(process.cwd(), "mirror");
   const dist = join(process.cwd(), "dist");
+  assertNoRedirectsFile(join(process.cwd(), "public", "_redirects"));
+  assertNoRedirectsFile(join(mirror, "_redirects"));
+  const csv = join(process.cwd(), "redirects.csv");
+  const hasRedirectsCsv = Boolean(await statIfPresent(csv));
+  const redirects = readWorkersRedirects(csv, args[1]);
   const source = await statIfPresent(mirror);
   if (!source?.isDirectory() || source.isSymbolicLink()) {
     throw new Error("mirror/ is missing or is not a regular directory.");
@@ -98,6 +113,8 @@ async function buildMirror() {
         "User-agent: *\nDisallow: /\n",
       );
     }
+    assertRedirectAssets(redirects, staging);
+    if (hasRedirectsCsv) writeWorkersRedirects(redirects, staging);
     await rm(dist, { recursive: true, force: true });
     await rename(staging, dist);
   } finally {
