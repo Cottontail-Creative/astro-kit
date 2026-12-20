@@ -1,0 +1,44 @@
+---
+import config from "virtual:cottontail-kit/forms";
+import {
+  resolveForm,
+  claimTurnstileScript,
+  type FormProps,
+} from "../forms/index.ts";
+
+type Props = FormProps;
+const form = resolveForm(Astro.props, config, Astro.url);
+const includeScript = claimTurnstileScript(Astro.locals);
+---
+
+<form
+  method="post"
+  action={form.action}
+  name={Astro.props.name}
+  class={Astro.props.class}
+  id={Astro.props.id}
+>
+  <div hidden aria-hidden="true">
+    <label>
+      Leave this field empty
+      <input
+        type="text"
+        name="_honeypot"
+        value=""
+        tabindex="-1"
+        autocomplete="off"
+      />
+    </label>
+  </div>
+  <input type="hidden" name="_redirect" value={form.redirect} />
+  <input type="hidden" name="_error_redirect" value={form.errorRedirect} />
+  <slot />
+  <div class="cf-turnstile" data-sitekey={form.turnstileSiteKey}></div>
+</form>
+{includeScript && (
+  <script
+    is:inline
+    src="https://challenges.cloudflare.com/turnstile/v0/api.js"
+    defer
+  ></script>
+)}

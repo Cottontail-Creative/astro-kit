@@ -1,0 +1,30 @@
+---
+import Form from "@cottontail/astro-kit/Form.astro";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <title>Forms</title>
+  </head>
+  <body>
+    <Form name="contact" id="contact-form" class="site-owned-class">
+      <label>
+        Name
+        <input name="name" required />
+      </label>
+      <button type="submit">Send</button>
+    </Form>
+    <Form
+      name="signup"
+      redirect="/subscribed"
+      errorRedirect="/signup?form=error"
+    >
+      <label>
+        Email
+        <input name="email" type="email" required />
+      </label>
+      <button type="submit">Subscribe</button>
+    </Form>
+  </body>
+</html>

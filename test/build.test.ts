@@ -47,11 +47,52 @@ async function build(siteEnv?: string, options = {}) {
     new URL("noindex/index.html", dist),
     "utf8",
   );
-  return { xml, html, robots, seo, privatePage };
+  const forms = await readFile(new URL("forms/index.html", dist), "utf8");
+  const anotherForm = await readFile(
+    new URL("another-form/index.html", dist),
+    "utf8",
+  );
+  return { xml, html, robots, seo, privatePage, forms, anotherForm };
+}
+
+function expectForms(forms: string, anotherForm: string) {
+  expect(forms.match(/<form\b/g)).toHaveLength(2);
+  expect(forms).toContain(
+    'method="post" action="https://forms.example.com/submit/example-site/contact"',
+  );
+  expect(forms).toContain(
+    'action="https://forms.example.com/submit/example-site/signup"',
+  );
+  expect(forms).toContain('id="contact-form"');
+  expect(forms).toContain('class="site-owned-class"');
+  expect(forms.match(/name="_honeypot"/g)).toHaveLength(2);
+  expect(forms.match(/<div hidden aria-hidden="true">/g)).toHaveLength(2);
+  expect(forms).toContain('tabindex="-1" autocomplete="off"');
+  expect(forms).toContain('name="_redirect" value="/thanks"');
+  expect(forms).toContain('name="_error_redirect" value="/forms/?form=error"');
+  expect(forms).toContain('name="_redirect" value="/subscribed"');
+  expect(forms).toContain('name="_error_redirect" value="/signup?form=error"');
+  expect(forms).toContain('name="name" required');
+  expect(forms).toContain('name="email" type="email" required');
+  expect(
+    forms.match(
+      /class="cf-turnstile" data-sitekey="1x00000000000000000000AA"/g,
+    ),
+  ).toHaveLength(2);
+  for (const html of [forms, anotherForm]) {
+    expect(html.match(/<script\b/g)).toHaveLength(1);
+    expect(html).toContain(
+      'src="https://challenges.cloudflare.com/turnstile/v0/api.js" defer',
+    );
+    expect(html).not.toContain("<style");
+  }
 }
 
 test("production emits canonical URLs and crawlable HTML", async () => {
   const result = await build("production");
+  expectForms(result.forms, result.anotherForm);
+  for (const html of result.html)
+    expect(html).not.toContain("challenges.cloudflare.com");
   expect(result.robots).toBe(
     "User-agent: *\nAllow: /\nSitemap: https://example.com/sitemap-index.xml\n",
   );
@@ -122,6 +163,7 @@ test.each([undefined, "preview", "Production"])(
       },
     });
     expect(result.robots).toBe("User-agent: *\nDisallow: /\n");
+    expectForms(result.forms, result.anotherForm);
     expect(result.xml).not.toContain("<loc>");
     expect(result.seo).toContain('content="noindex, nofollow"');
     expect(result.seo).toContain('href="https://example.com/seo/"');

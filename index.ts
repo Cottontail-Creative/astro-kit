@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { protectOutputHtml } from "./internal/preview-output.ts";
 
 export type { SeoDefaults, SeoProps } from "./seo/index.ts";
+export type { FormsConfig, FormProps } from "./forms/index.ts";
 
 export interface CottontailKitOptions {
   site?: string;
@@ -48,6 +49,7 @@ export default function cottontailKit(
             : undefined;
         const settings = { production, site, sitemapUrl };
         const seoConfig = new URL("seo.config.ts", config.root);
+        const formsConfig = new URL("forms.config.ts", config.root);
         updateConfig({
           ...(site ? { site } : {}),
           integrations:
@@ -71,7 +73,8 @@ export default function cottontailKit(
                 resolveId(id) {
                   if (
                     id === "virtual:cottontail-kit/settings" ||
-                    id === "virtual:cottontail-kit/seo"
+                    id === "virtual:cottontail-kit/seo" ||
+                    id === "virtual:cottontail-kit/forms"
                   )
                     return `\0${id}`;
                 },
@@ -84,6 +87,12 @@ export default function cottontailKit(
                     return existsSync(seoConfig)
                       ? `export { default } from ${JSON.stringify(fileURLToPath(seoConfig))};`
                       : "export default {};";
+                  }
+                  if (id === "\0virtual:cottontail-kit/forms") {
+                    this.addWatchFile(fileURLToPath(formsConfig));
+                    return existsSync(formsConfig)
+                      ? `export { default } from ${JSON.stringify(fileURLToPath(formsConfig))};`
+                      : "export default undefined;";
                   }
                 },
               },
