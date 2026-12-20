@@ -3,6 +3,10 @@ import type { AstroIntegration } from "astro";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { protectOutputHtml } from "./internal/preview-output.ts";
+import {
+  assertFileRedirects,
+  assertResolvedRedirects,
+} from "./internal/redirect-collisions.ts";
 
 export type { SeoDefaults, SeoProps } from "./seo/index.ts";
 export type { FormsConfig, FormProps } from "./forms/index.ts";
@@ -120,6 +124,12 @@ export default function cottontailKit(
             order: "pre",
           });
         }
+      },
+      "astro:config:done": ({ config }) => {
+        assertFileRedirects(config);
+      },
+      "astro:routes:resolved": ({ routes }) => {
+        assertResolvedRedirects(routes);
       },
       "astro:build:done": async ({ dir }) => {
         // Public HTML and static redirect pages do not pass through middleware.

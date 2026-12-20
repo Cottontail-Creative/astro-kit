@@ -253,6 +253,8 @@ File functions are synchronous, default to `redirects.csv` relative to the worki
 
 `loadRedirects` strips source hosts and returns Astro redirects. On static hosting these are meta-refresh pages, not HTTP 301 responses. It cannot implement request query preservation, host/subdomain matching, or arbitrary subpath matching. Identical paths with conflicting destinations/statuses throw. The standalone validator does not check built destination files; the shared `ci/astro.yml` additionally checks same-site targets exist in `dist/` and uses the same absolute-target contract.
 
+With `cottontailKit()` enabled, a build fails if a configured redirect shadows a page or endpoint, including injected routes. Trailing-slash variants count as the same path. The error names the redirect configuration and the page/endpoint source; remove the redirect or move the page before rebuilding. This applies in production and previews.
+
 Actual HTTP redirects remain a migration decision: Aidan imports Bulk Redirects, or a separate redirects Worker applies this file. The kit does not deploy either, and redirects do not belong in `static-forms`.
 
 ## Mirror builds without Astro
