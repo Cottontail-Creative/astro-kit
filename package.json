@@ -7,7 +7,8 @@
     ".": "./index.ts",
     "./robots.txt.ts": "./routes/robots.txt.ts",
     "./Seo.astro": "./components/Seo.astro",
-    "./schema": "./schema/index.ts"
+    "./schema": "./schema/index.ts",
+    "./content": "./content/index.ts"
   },
   "engines": {
     "node": ">=22.23.4"
@@ -17,7 +18,7 @@
     "lint": "prettier --check .",
     "typecheck": "tsc --noEmit && astro check",
     "test": "vitest run",
-    "build": "pnpm typecheck && vitest run test/build.test.ts"
+    "build": "pnpm typecheck && vitest run test/build.test.ts test/content.test.ts"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.8",
