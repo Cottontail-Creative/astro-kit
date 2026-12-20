@@ -4,6 +4,7 @@
 
 Initial v0.1.0 development; no release tag yet:
 
+- Reject committed public sitemap XML and separate `@astrojs/sitemap` integrations in every environment so they cannot expose preview URLs.
 - Fail builds when a configured redirect shadows a page or endpoint, treating trailing-slash variants as the same path and naming both sources.
 - Ship public type declarations for the Prettier and Unlighthouse presets so strict TypeScript consumers can import and extend them.
 - Export shared Astro-strict TypeScript, Astro-aware Prettier, and Unlighthouse configs (budget 90, 200 routes, expanded JSON report).

@@ -27,6 +27,7 @@ async function setup(
       root: new URL("./fixtures/basic/", import.meta.url),
       site,
       base: "/",
+      integrations: [],
       publicDir: new URL("./fixtures/basic/public/", import.meta.url),
     },
     updateConfig,

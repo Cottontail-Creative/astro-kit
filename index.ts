@@ -1,6 +1,6 @@
 import sitemap, { type SitemapOptions } from "@astrojs/sitemap";
 import type { AstroIntegration } from "astro";
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { protectOutputHtml } from "./internal/preview-output.ts";
 import {
@@ -32,6 +32,24 @@ export default function cottontailKit(
         injectRoute,
         addMiddleware,
       }) => {
+        // This runs before the kit adds its own sitemap integration.
+        if (
+          config.integrations.some(({ name }) => name === "@astrojs/sitemap")
+        ) {
+          throw new Error(
+            "Remove the separate @astrojs/sitemap integration; configure sitemap options through cottontailKit({ sitemap: { ... } }) so previews stay protected.",
+          );
+        }
+        if (existsSync(config.publicDir)) {
+          const sitemapFile = readdirSync(config.publicDir).find((file) =>
+            /^sitemap.*\.xml$/i.test(file),
+          );
+          if (sitemapFile) {
+            throw new Error(
+              `Remove public/${sitemapFile} (${fileURLToPath(new URL(sitemapFile, config.publicDir))}); cottontailKit owns sitemap output in every environment, including when sitemap is disabled.`,
+            );
+          }
+        }
         production = (options.siteEnv ?? process.env.SITE_ENV) === "production";
         const site = options.site ?? config.site;
         if (!site && (production || options.sitemap !== false)) {

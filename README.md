@@ -50,7 +50,9 @@ The default export `cottontailKit(options?)` returns an Astro integration. `Cott
 
 Production generates sitemap URLs and an allow-all robots file with its sitemap-index URL (respecting Astro's base and sitemap `filenameBase`). With `sitemap: false`, robots omits the sitemap line. Preview builds expose no sitemap URL list, including supplied `customPages` and `customSitemaps`; robots disallows all crawling. Preview HTML gets `noindex, nofollow`, including copied public HTML and static redirect pages. Middleware also adds `X-Robots-Tag` on HTML responses; a static host serves the resulting meta tags.
 
-Sitemap options include `filter`, `customPages`, `customSitemaps`, `serialize`, `entryLimit`, `changefreq`, `lastmod`, `priority`, `i18n`, `xslURL`, `filenameBase`, `namespaces`, and `chunks`. Preview filtering cannot be overridden by a custom filter. Use a production filter when particular pages should be excluded; a page's `Seo noindex` prop does not itself configure sitemap filtering.
+Sitemap options include `filter`, `customPages`, `customSitemaps`, `serialize`, `entryLimit`, `changefreq`, `lastmod`, `priority`, `i18n`, `xslURL`, `filenameBase`, `namespaces`, and `chunks`. A custom filter passed through `cottontailKit({ sitemap: { filter } })` cannot enable preview URLs. Use a production filter when particular pages should be excluded; a page's `Seo noindex` prop does not itself configure sitemap filtering.
+
+The kit owns sitemap output. Remove committed `public/sitemap*.xml` files (including `sitemap.xml` and sitemap indexes) and do not add a separate `@astrojs/sitemap` integration. Either causes a build error in every environment, even with `sitemap: false`. Configure sitemap options through `cottontailKit` instead. The public-file check respects Astro's configured `publicDir`.
 
 Remove `public/robots.txt` when using the automatic route; a collision fails the build. For an explicit Astro route, set `cottontailKit({ robots: false })` and add `src/pages/robots.txt.ts`:
 
