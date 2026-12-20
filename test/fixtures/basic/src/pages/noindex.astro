@@ -1,0 +1,23 @@
+---
+import Seo from "@cottontail/astro-kit/Seo.astro";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <Seo
+      title="Private"
+      description="Private page"
+      noindex
+      titleTemplate="%s | Custom"
+      canonical={new URL("https://other.example/canonical")}
+      ogImage="/images/override.png"
+      twitterCard="summary"
+      twitterSite="@override"
+      locale="en_GB"
+    />
+  </head>
+  <body>
+    <h1>Private</h1>
+  </body>
+</html>

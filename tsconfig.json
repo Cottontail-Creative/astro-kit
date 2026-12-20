@@ -9,6 +9,6 @@
     "skipLibCheck": true,
     "types": ["node", "astro/client"]
   },
-  "include": ["**/*.ts"],
+  "include": ["**/*.ts", "**/*.astro"],
   "exclude": ["node_modules", "**/dist", "**/.astro"]
 }

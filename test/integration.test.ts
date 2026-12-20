@@ -24,6 +24,7 @@ async function setup(
   const addMiddleware = vi.fn();
   await cottontailKit(options).hooks["astro:config:setup"]!({
     config: {
+      root: new URL("./fixtures/basic/", import.meta.url),
       site,
       base: "/",
       publicDir: new URL("./fixtures/basic/public/", import.meta.url),

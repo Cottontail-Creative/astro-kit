@@ -6,3 +6,8 @@ declare module "virtual:cottontail-kit/settings" {
   };
   export default settings;
 }
+
+declare module "virtual:cottontail-kit/seo" {
+  const defaults: import("../seo/index.ts").SeoDefaults;
+  export default defaults;
+}

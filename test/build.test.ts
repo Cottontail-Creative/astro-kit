@@ -42,7 +42,12 @@ async function build(siteEnv?: string, options = {}) {
   const robots = files.includes("robots.txt")
     ? await readFile(new URL("robots.txt", dist), "utf8")
     : undefined;
-  return { xml, html, robots };
+  const seo = await readFile(new URL("seo/index.html", dist), "utf8");
+  const privatePage = await readFile(
+    new URL("noindex/index.html", dist),
+    "utf8",
+  );
+  return { xml, html, robots, seo, privatePage };
 }
 
 test("production emits canonical URLs and crawlable HTML", async () => {
@@ -54,6 +59,57 @@ test("production emits canonical URLs and crawlable HTML", async () => {
   expect(result.xml).toContain("<loc>https://example.com/about/</loc>");
   expect(result.xml).not.toContain("/404");
   for (const html of result.html) expect(html).not.toContain("noindex");
+  expect(result.seo).toContain(
+    'rel="canonical" href="https://example.com/seo/"',
+  );
+  expect(result.seo).toContain(
+    'property="og:image" content="https://example.com/images/default.png"',
+  );
+  expect(result.seo).toContain('name="twitter:site" content="@example"');
+  expect(result.seo).toContain('property="og:type" content="article"');
+  expect(result.seo).toContain('property="og:locale" content="en_US"');
+  expect(result.seo).toContain(
+    'property="article:published_time" content="2026-01-01T12:00:00.000Z"',
+  );
+  expect(result.seo).toContain(
+    'property="article:modified_time" content="2026-02-02T12:00:00.000Z"',
+  );
+  expect(result.seo).toContain(
+    'name="twitter:card" content="summary_large_image"',
+  );
+  expect(result.seo).toContain("· Example Site</title>");
+  expect(result.seo).toContain(
+    "<title>A &lt;story&gt; &amp; &quot;quotes&quot; · Example Site</title>",
+  );
+  expect(result.seo).toContain(
+    'name="description" content="Description <text> &amp; &quot;quotes&quot;"',
+  );
+  expect(result.seo).not.toContain('name="robots"');
+  const scripts = [
+    ...result.seo.matchAll(
+      /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g,
+    ),
+  ];
+  expect(scripts).toHaveLength(2);
+  expect(JSON.parse(scripts[0][1])["@type"]).toBe("Organization");
+  expect(JSON.parse(scripts[1][1]).headline).toBe(
+    "A </script><script>alert(1)</script> story",
+  );
+  expect(result.seo).not.toContain("<script>alert");
+  expect(result.seo.match(/<script\b/g)).toHaveLength(2);
+  expect(result.privatePage).toContain("<title>Private | Custom</title>");
+  expect(result.privatePage).toContain('content="noindex, nofollow"');
+  expect(result.privatePage).toContain(
+    'href="https://other.example/canonical"',
+  );
+  expect(result.privatePage).toContain(
+    'content="https://example.com/images/override.png"',
+  );
+  expect(result.privatePage).toContain('name="twitter:card" content="summary"');
+  expect(result.privatePage).toContain(
+    'name="twitter:site" content="@override"',
+  );
+  expect(result.privatePage).toContain('property="og:locale" content="en_GB"');
 });
 
 test.each([undefined, "preview", "Production"])(
@@ -67,6 +123,8 @@ test.each([undefined, "preview", "Production"])(
     });
     expect(result.robots).toBe("User-agent: *\nDisallow: /\n");
     expect(result.xml).not.toContain("<loc>");
+    expect(result.seo).toContain('content="noindex, nofollow"');
+    expect(result.seo).toContain('href="https://example.com/seo/"');
     for (const html of result.html) {
       expect(html).toMatch(
         /<head>\s*<meta name="robots" content="noindex, nofollow">/,
@@ -87,6 +145,8 @@ test("explicit siteEnv and site override process environment and Astro config", 
     "Sitemap: https://canonical.example/pages-index.xml",
   );
   expect(result.html[0]).not.toContain("noindex");
+  expect(result.seo).toContain('href="https://canonical.example/seo/"');
+  expect(result.seo).not.toContain('name="robots"');
 });
 
 test("sitemap and robots opt-outs do not disable preview HTML protection", async () => {

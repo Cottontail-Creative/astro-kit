@@ -1,7 +1,10 @@
 import sitemap, { type SitemapOptions } from "@astrojs/sitemap";
 import type { AstroIntegration } from "astro";
 import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { protectOutputHtml } from "./internal/preview-output.ts";
+
+export type { SeoDefaults, SeoProps } from "./seo/index.ts";
 
 export interface CottontailKitOptions {
   site?: string;
@@ -44,6 +47,7 @@ export default function cottontailKit(
               ).href
             : undefined;
         const settings = { production, site, sitemapUrl };
+        const seoConfig = new URL("seo.config.ts", config.root);
         updateConfig({
           ...(site ? { site } : {}),
           integrations:
@@ -65,12 +69,21 @@ export default function cottontailKit(
               {
                 name: "cottontail-kit-settings",
                 resolveId(id) {
-                  if (id === "virtual:cottontail-kit/settings")
+                  if (
+                    id === "virtual:cottontail-kit/settings" ||
+                    id === "virtual:cottontail-kit/seo"
+                  )
                     return `\0${id}`;
                 },
                 load(id) {
                   if (id === "\0virtual:cottontail-kit/settings") {
                     return `export default ${JSON.stringify(settings)};`;
+                  }
+                  if (id === "\0virtual:cottontail-kit/seo") {
+                    this.addWatchFile(fileURLToPath(seoConfig));
+                    return existsSync(seoConfig)
+                      ? `export { default } from ${JSON.stringify(fileURLToPath(seoConfig))};`
+                      : "export default {};";
                   }
                 },
               },

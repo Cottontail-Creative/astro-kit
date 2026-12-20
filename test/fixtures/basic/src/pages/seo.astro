@@ -1,0 +1,24 @@
+---
+import Seo from "@cottontail/astro-kit/Seo.astro";
+import { organization, article } from "@cottontail/astro-kit/schema";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <Seo
+      title={'A <story> & "quotes"'}
+      description={'Description <text> & "quotes"'}
+      ogType="article"
+      publishedAt={new Date("2026-01-01T12:00:00Z")}
+      updatedAt={new Date("2026-02-02T12:00:00Z")}
+      jsonLd={[
+        organization({ name: "Example", url: "https://example.com" }),
+        article({ headline: "A </script><script>alert(1)</script> story" }),
+      ]}
+    />
+  </head>
+  <body>
+    <h1>SEO fixture</h1>
+  </body>
+</html>
