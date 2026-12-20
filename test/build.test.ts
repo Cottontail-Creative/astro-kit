@@ -52,7 +52,13 @@ async function build(siteEnv?: string, options = {}) {
     new URL("another-form/index.html", dist),
     "utf8",
   );
-  return { xml, html, robots, seo, privatePage, forms, anotherForm };
+  const redirect = await readFile(
+    new URL("old-about/index.html", dist),
+    "utf8",
+  );
+  expect(redirect).toMatch(/http-equiv="refresh"/i);
+  expect(redirect).toContain("https://example.com/about/");
+  return { xml, html, robots, seo, privatePage, forms, anotherForm, redirect };
 }
 
 function expectForms(forms: string, anotherForm: string) {
@@ -163,6 +169,7 @@ test.each([undefined, "preview", "Production"])(
       },
     });
     expect(result.robots).toBe("User-agent: *\nDisallow: /\n");
+    expect(result.redirect).toContain('content="noindex, nofollow"');
     expectForms(result.forms, result.anotherForm);
     expect(result.xml).not.toContain("<loc>");
     expect(result.seo).toContain('content="noindex, nofollow"');
