@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.0.0 — 2026-12-22
+
+- 1.0.0 marks the post-pilot stable contract.
+
 - K5-kit: Permit exact same-site slashless-to-slash 301s only for a built directory index, with subpath matching off and no target query/fragment. Exempt only that index from shadow checks; preserve other collision and loop protections. Matches CI 68a3cb7 (backward-compatible minor).
 
 - K4: Add optional site-wide and per-page robots directives for production; preserve preview noindex output and production noindex precedence, with page overrides and explicit empty suppression (backward-compatible minor).
