@@ -284,8 +284,6 @@ These synchronous validators retain the CSV flags and validate syntax/values; th
 
 `loadRedirects()` is deprecated: it warns and returns `{}` so existing default calls no longer create Astro meta-refresh pages. The integration performs loading and validation. Remove its import and `redirects: loadRedirects()` from Astro config. Custom loader paths throw with migration guidance; move those CSVs to the Astro project root. Ordinary static servers and Astro dev/preview do not apply `_redirects`; test HTTP behavior through Workers tooling. This kit generates files and does not deploy or change Cloudflare settings.
 
-For the next `astro-template` commit: remove that import/config property; update the dependency to `#semver:^1.0.0` and refresh its lockfile when the tag exists; the fixture CSV needs no `TRUE` addition: omit its current explicit `FALSE`, using the two-column row `example.com/old-about,https://example.com/about/`; replace redirect-HTML assertions with `_redirects` content and no-source-HTML assertions, lowering the fixture HTML count from seven to six. Update redirect documentation and add the planned Workers assets configuration. Mirror instructions must set `mirror-build --site https://example.com` when the CSV has records.
-
 ## Mirror builds without Astro
 
 A mirror site's complete minimal `package.json`:
