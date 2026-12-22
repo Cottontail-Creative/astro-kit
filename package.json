@@ -1,6 +1,6 @@
 {
   "name": "@cottontail/astro-kit",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Shared Astro integration and site plumbing for Cottontail Creative",
   "type": "module",
   "bin": {

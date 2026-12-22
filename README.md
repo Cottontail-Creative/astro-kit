@@ -14,7 +14,7 @@ Merge into the site's `package.json`, keeping its existing Astro dependency and 
 {
   "packageManager": "pnpm@12.30.1",
   "dependencies": {
-    "@cottontail/astro-kit": "github:Cottontail-Creative/astro-kit#semver:^1.0.0"
+    "@cottontail/astro-kit": "github:Cottontail-Creative/astro-kit#semver:^1.1.0"
   }
 }
 ```
@@ -63,6 +63,8 @@ export { GET, prerender } from "@cottontail/astro-kit/robots.txt.ts";
 This public endpoint export still needs the integration's settings. If supplying your own robots file instead, it must retain disallow-all behavior in previews.
 
 ## Analytics
+
+Analytics requires astro-kit 1.1.0 or later; use the Git dependency range `#semver:^1.1.0` to include this feature.
 
 Add the optional GA4 component once in your layout's `<head>`:
 
