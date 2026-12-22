@@ -7,7 +7,7 @@ import { baseSchema } from "@cottontail/astro-kit/content";
 
 const required = { title: "Page", description: "Description" };
 
-test("baseSchema is a Zod object with required title and description", () => {
+test("baseSchema is a Zod object with required title and description key", () => {
   expect(baseSchema).toBeInstanceOf(z.ZodObject);
   expect(baseSchema.parse(required)).toEqual(required);
   expect(baseSchema.safeParse({ title: "Page" }).success).toBe(false);
@@ -16,7 +16,7 @@ test("baseSchema is a Zod object with required title and description", () => {
   );
 });
 
-test.each(["title", "description"])("%s must be nonempty text", (field) => {
+test.each(["title"])("%s must be nonempty text", (field) => {
   for (const value of [undefined, null, "", 123, false]) {
     expect(baseSchema.safeParse({ ...required, [field]: value }).success).toBe(
       false,
@@ -82,9 +82,18 @@ test("a loader-based collection builds with the extended base schema", async () 
   );
 });
 
-test("a real Astro build fails when a content entry has no description", async () => {
+test("a real Astro build rejects a content entry with no description", async () => {
   const result = await buildContent(true);
   expect(result.status).not.toBe(0);
   expect(result.output).toMatch(/description/);
-  expect(result.output).toMatch(/invalid|schema|validation/i);
+});
+
+test("empty descriptions are accepted but nonstrings are rejected", () => {
+  expect(baseSchema.parse({ title: "Page", description: "" }).description).toBe(
+    "",
+  );
+  for (const description of [undefined, null, 123, false])
+    expect(baseSchema.safeParse({ title: "Page", description }).success).toBe(
+      false,
+    );
 });

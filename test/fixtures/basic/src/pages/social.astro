@@ -1,0 +1,45 @@
+---
+import Seo from "@cottontail/astro-kit/Seo.astro";
+const cases = [
+  { title: "Legacy", description: "Description" },
+  { title: "Explicit empty", description: "" },
+  { title: "Empty", description: "" },
+  { title: "Whitespace", description: "   " },
+  {
+    title: "Overrides",
+    description: "Standard",
+    ogDescription: "OG description",
+    twitterDescription: "Twitter description",
+    ogTitle: "OG title",
+    twitterTitle: "Twitter title",
+    twitterCreator: "@creator",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+  },
+  {
+    title: "Suppressed",
+    description: "Standard",
+    ogDescription: "",
+    twitterDescription: "",
+  },
+  {
+    title: "Empty with social descriptions",
+    description: "",
+    ogDescription: "OG only",
+    twitterDescription: "Twitter only",
+  },
+];
+---
+
+<html>
+  <head>
+    <title>Social fixture</title>
+  </head>
+  <body>
+    {cases.map((props, i) => (
+      <section id={`case-${i}`}>
+        <Seo {...props} />
+      </section>
+    ))}
+  </body>
+</html>

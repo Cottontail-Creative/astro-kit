@@ -77,10 +77,7 @@ test("preview cannot be made indexable by noindex=false", () => {
 
 test("required text, site URL and HTTP URLs are validated", () => {
   expect(() => resolveSeo({ ...props, title: " " }, {}, context)).toThrow(
-    "title and description",
-  );
-  expect(() => resolveSeo({ ...props, description: "" }, {}, context)).toThrow(
-    "title and description",
+    "title",
   );
   expect(() => resolveSeo(props, {}, { ...context, site: undefined })).toThrow(
     "site URL",
@@ -168,4 +165,53 @@ test("article preserves author and ISO dates", () => {
     datePublished: "2026-01-01",
     author: { "@type": "Person", name: "Example Author" },
   });
+});
+
+test("social defaults and locale precedence", () => {
+  const seo = resolveSeo(
+    props,
+    { titleTemplate: "%s | Site", locale: "fr_FR" },
+    context,
+  );
+  expect(seo).toMatchObject({
+    ogTitle: "Page | Site",
+    twitterTitle: "Page | Site",
+    ogDescription: "Description",
+    twitterDescription: "Description",
+    locale: "fr_FR",
+  });
+  expect(
+    resolveSeo({ ...props, locale: "en_GB" }, { locale: "fr_FR" }, context)
+      .locale,
+  ).toBe("en_GB");
+});
+test.each(["", "   "])("empty description %s is accepted", (description) => {
+  expect(
+    resolveSeo({ title: "Page", description }, {}, context).description,
+  ).toBeUndefined();
+});
+test("explicit social metadata is preserved independently", () => {
+  const overrides = {
+    ogTitle: "OG",
+    twitterTitle: "Twitter",
+    ogDescription: "",
+    twitterDescription: "Social",
+    twitterCreator: "@creator",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+  };
+  expect(resolveSeo({ ...props, ...overrides }, {}, context)).toMatchObject(
+    overrides,
+  );
+});
+
+test("missing and undefined descriptions are rejected by types and at runtime", () => {
+  expect(() => {
+    // @ts-expect-error description key is required
+    resolveSeo({ title: "Page" }, {}, context);
+  }).toThrow("description string");
+  expect(() => {
+    // @ts-expect-error undefined is not a description string
+    resolveSeo({ title: "Page", description: undefined }, {}, context);
+  }).toThrow("description string");
 });

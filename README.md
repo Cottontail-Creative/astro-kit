@@ -104,7 +104,7 @@ import { organization } from "@cottontail/astro-kit/schema";
 | Prop                       | Type                               | Default / effect                                                                |
 | -------------------------- | ---------------------------------- | ------------------------------------------------------------------------------- |
 | `title`                    | required nonempty string           | Page title, formatted through the template                                      |
-| `description`              | required nonempty string           | Description, Open Graph and Twitter description                                 |
+| `description`              | required string                    | Description, Open Graph and Twitter description                                 |
 | `titleTemplate`            | string                             | Config default, then `%s · siteName`, then `%s`                                 |
 | `canonical`                | string or URL                      | Current pathname against configured production site, without request query/hash |
 | `noindex`                  | boolean                            | False in production; always true in previews                                    |
@@ -117,6 +117,15 @@ import { organization } from "@cottontail/astro-kit/schema";
 | `locale`                   | string                             | `en_US`                                                                         |
 
 URLs must resolve to HTTP(S). Tags include canonical, robots when needed, Open Graph title/description/URL/type/locale, optional site name/image, and Twitter card/title/description with optional site/image. JSON-LD is escaped for safe embedding in HTML and adds no executable client JavaScript.
+
+### Preserving page social metadata
+
+The description key is required in content and Seo props; a missing or undefined description fails validation. Use an explicit empty string to omit description tags. Empty or whitespace-only values omit their tags; no fallback text is invented.
+Optional string props `ogDescription` and `twitterDescription` each default to the page `description`; an explicit empty string suppresses that tag.
+Optional string props `ogTitle` and `twitterTitle` each default to the formatted HTML title.
+`twitterCreator?: string`, `ogImageWidth?: number`, and `ogImageHeight?: number` emit their corresponding social tags only when supplied (dimensions are pixels).
+`SeoDefaults.locale?: string` sets the site locale; the per-page `locale` wins, then the site default, then `en_US`.
+Existing nonempty descriptions and social output stay unchanged when these props are absent.
 
 All four helpers return typed `WithContext<T>` objects with `@context` and `@type` filled in:
 
@@ -163,7 +172,7 @@ export const collections = {
 };
 ```
 
-`baseSchema` is a Zod object with required nonempty strings `title` and `description`, optional strings `seoTitle`, `ogImage`, `canonical`, and optional boolean `noindex`. Missing description fails the build. The site supplies its loader and extends the schema. Pass the collection data into `Seo` explicitly, using `title={data.seoTitle ?? data.title}`; content fields do not inject tags automatically.
+`baseSchema` is a Zod object with required nonempty string `title`, required string `description`, optional strings `seoTitle`, `ogImage`, `canonical`, and optional boolean `noindex`. The description key is required; explicit empty descriptions are accepted. The site supplies its loader and extends the schema. Pass the collection data into `Seo` explicitly, using `title={data.seoTitle ?? data.title}`; content fields do not inject tags automatically.
 
 ## Forms and the static-forms contract
 

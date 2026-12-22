@@ -213,3 +213,45 @@ test("disabled sitemap has no advertised sitemap", async () => {
   expect(result.robots).toBe("User-agent: *\nAllow: /\n");
   expect(result.xml).toBe("");
 });
+
+test("rendered social tags preserve defaults and support independent overrides", async () => {
+  await build("production");
+  const html = await readFile(new URL("social/index.html", dist), "utf8");
+  const sections = [
+    ...html.matchAll(/<section[^>]*>([\s\S]*?)<\/section>/g),
+  ].map((match) => match[1]);
+  expect(sections).toHaveLength(7);
+  for (const tag of [
+    'name="description"',
+    'property="og:description"',
+    'name="twitter:description"',
+  ])
+    expect(sections[0]).toContain(tag + ' content="Description"');
+  for (const tag of ['property="og:title"', 'name="twitter:title"'])
+    expect(sections[0]).toContain(tag + ' content="Legacy · Example Site"');
+  for (const section of sections.slice(1, 4))
+    expect(section).not.toMatch(
+      /(?:name|property)="(?:description|og:description|twitter:description)"/,
+    );
+  for (const [tag, value] of [
+    ["og:title", "OG title"],
+    ["twitter:title", "Twitter title"],
+    ["description", "Standard"],
+    ["og:description", "OG description"],
+    ["twitter:description", "Twitter description"],
+    ["twitter:creator", "@creator"],
+    ["og:image:width", "1200"],
+    ["og:image:height", "630"],
+  ])
+    expect(sections[4]).toContain('="' + tag + '" content="' + value + '"');
+  expect(sections[5]).toContain('name="description" content="Standard"');
+  expect(sections[5]).not.toMatch(/(?:og|twitter):description/);
+  expect(sections[6]).not.toContain('name="description"');
+  expect(sections[6]).toContain('property="og:description" content="OG only"');
+  expect(sections[6]).toContain(
+    'name="twitter:description" content="Twitter only"',
+  );
+  expect(sections[0]).not.toMatch(
+    /twitter:creator|og:image:width|og:image:height/,
+  );
+});

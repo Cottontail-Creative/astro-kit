@@ -2,6 +2,7 @@ import type { Thing } from "schema-dts";
 
 /** Default export of the site's root seo.config.ts. */
 export interface SeoDefaults {
+  locale?: string;
   siteName?: string;
   titleTemplate?: string;
   ogImage?: string | URL;
@@ -11,6 +12,13 @@ export interface SeoDefaults {
 export interface SeoProps {
   title: string;
   description: string;
+  ogDescription?: string;
+  twitterDescription?: string;
+  ogTitle?: string;
+  twitterTitle?: string;
+  twitterCreator?: string;
+  ogImageWidth?: number;
+  ogImageHeight?: number;
   titleTemplate?: string;
   canonical?: string | URL;
   noindex?: boolean;
@@ -36,9 +44,13 @@ export function resolveSeo(
   defaults: SeoDefaults,
   context: { site?: string; url: URL; production: boolean },
 ) {
-  if (!props.title?.trim() || !props.description?.trim()) {
-    throw new Error("Seo requires a non-empty title and description.");
+  if (!props.title?.trim()) {
+    throw new Error("Seo requires a non-empty title.");
   }
+  if (typeof props.description !== "string")
+    throw new Error(
+      "Seo requires a description string; use an explicit empty string to omit description tags.",
+    );
   if (!context.site)
     throw new Error(
       "Seo requires a site URL in cottontailKit or Astro config.",
@@ -55,7 +67,14 @@ export function resolveSeo(
   const ogImage = props.ogImage ?? defaults.ogImage;
   return {
     title,
-    description: props.description,
+    description: props.description?.trim() ? props.description : undefined,
+    ogDescription: props.ogDescription ?? props.description,
+    twitterDescription: props.twitterDescription ?? props.description,
+    ogTitle: props.ogTitle ?? title,
+    twitterTitle: props.twitterTitle ?? title,
+    twitterCreator: props.twitterCreator,
+    ogImageWidth: props.ogImageWidth,
+    ogImageHeight: props.ogImageHeight,
     canonical,
     noindex: !context.production || props.noindex === true,
     ogImage: ogImage ? absoluteUrl(ogImage, context.site) : undefined,
@@ -65,7 +84,7 @@ export function resolveSeo(
     updatedAt: props.updatedAt?.toISOString(),
     twitterCard: props.twitterCard ?? "summary_large_image",
     twitterSite: props.twitterSite ?? defaults.twitterSite,
-    locale: props.locale ?? "en_US",
+    locale: props.locale ?? defaults.locale ?? "en_US",
     jsonLd: props.jsonLd
       ? Array.isArray(props.jsonLd)
         ? props.jsonLd

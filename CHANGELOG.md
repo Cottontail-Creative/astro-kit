@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- K3: Require the description key while accepting explicit empty descriptions and omitting empty description tags; add independent social titles/descriptions, Twitter creator, OG image dimensions, and site-wide locale with per-page precedence (backward-compatible minor).
+
 ## 0.2.0 - 2026-12-20
 
 - Generate Cloudflare Workers static-assets `_redirects` at Astro build completion in every environment and in standalone mirror builds, using one shared JavaScript parser/converter.
