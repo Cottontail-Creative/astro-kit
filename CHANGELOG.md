@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- K5-kit: Permit exact same-site slashless-to-slash 301s only for a built directory index, with subpath matching off and no target query/fragment. Exempt only that index from shadow checks; preserve other collision and loop protections. Matches CI 68a3cb7 (backward-compatible minor).
+
 - K4: Add optional site-wide and per-page robots directives for production; preserve preview noindex output and production noindex precedence, with page overrides and explicit empty suppression (backward-compatible minor).
 
 - K3: Require the description key while accepting explicit empty descriptions and omitting empty description tags; add independent social titles/descriptions, Twitter creator, OG image dimensions, and site-wide locale with per-page precedence (backward-compatible minor).

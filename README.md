@@ -357,3 +357,12 @@ pnpm build
 `pnpm typecheck` runs TypeScript and Astro checks. `pnpm build` runs those checks plus actual Astro/content/mirror fixture builds; this package has no compiled distribution. Vitest covers production and unset `SITE_ENV`, failure cases, and standalone config/bin consumption. Full consumer-site verification belongs to `astro-template`. Push and pull-request CI runs lint, typechecks, and tests with SHA-pinned actions.
 
 The kit reads only `SITE_ENV` for environment selection; no secret environment variables are required. Public SEO and form values belong in their typed config files. See [CHANGELOG.md](CHANGELOG.md) for changes and [RELEASING.md](RELEASING.md) for versioning and release checks.
+
+### Directory slash redirects
+
+An exact `/contact` → `/contact/` CSV rule may emit a 301 even though the directory page exists.
+The exception requires a slashless source with no splat or placeholder, destination path exactly source + `/`, status 301, subpath matching off, no destination query or fragment, and the same host or apex/www alias.
+The built `dist/<decoded source>/index.html` must exist as a file inside the output directory (using the configured output directory when different).
+Only that index file is exempt: another page, endpoint, or asset sharing the source still fails.
+Missing indexes, other statuses, reverse slash redirects, self-matches, and all other shadow protections remain rejected.
+This rule matches CI's `slash_redirect_page` exception in commit `68a3cb7`.

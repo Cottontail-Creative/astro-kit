@@ -1,9 +1,16 @@
-import { existsSync, lstatSync, readdirSync, writeFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import {
+  existsSync,
+  lstatSync,
+  readdirSync,
+  realpathSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { join, relative, resolve, sep } from "node:path";
 import { validateRedirects } from "./redirect-csv.js";
 
 /** @typedef {import("../redirects/index.ts").RedirectRecord} RedirectRecord */
-/** @typedef {{source: string, target: string, status: number, record: number, original: string}} WorkersRedirect */
+/** @typedef {{source: string, target: string, status: number, record: number, original: string, slashRedirect?: boolean}} WorkersRedirect */
 
 /** @param {number} record @param {string} source @param {string} message @returns {never} */
 function fail(record, source, message) {
@@ -127,6 +134,16 @@ export function workersRedirects(records, site) {
         status: record.status,
         record: number,
         original: record.source,
+        ...(ownTarget &&
+        !record.subpathMatching &&
+        !source.endsWith("/") &&
+        !/[*:]/.test(source) &&
+        to.pathname === source + "/" &&
+        !to.search &&
+        !to.hash &&
+        record.status === 301
+          ? { slashRedirect: true }
+          : {}),
       };
       if (`${path} ${destination} ${record.status}`.length > 1000)
         reject("Workers _redirects line exceeds the 1,000-character limit.");
@@ -198,9 +215,19 @@ export function redirectMatches(rule, path) {
     : normalize(rule.source) === normalize(path);
 }
 
-/** @param {WorkersRedirect[]} rules @param {string} path @param {string} entrypoint */
-export function assertRedirectPath(rules, path, entrypoint) {
-  const rule = rules.find((rule) => redirectMatches(rule, path));
+/** @param {WorkersRedirect[]} rules @param {string} path @param {string} entrypoint @param {boolean} deferSlashRedirect */
+export function assertRedirectPath(
+  rules,
+  path,
+  entrypoint,
+  deferSlashRedirect = true,
+) {
+  // Build-time candidates are checked against the actual directory index below.
+  const rule = rules.find(
+    (rule) =>
+      !(deferSlashRedirect && rule.slashRedirect) &&
+      redirectMatches(rule, path),
+  );
   if (rule)
     fail(
       rule.record,
@@ -214,6 +241,28 @@ export function assertRedirectPath(rules, path, entrypoint) {
  */
 export function assertRedirectAssets(rules, directory) {
   if (!rules.length) return;
+  const root = realpathSync(directory);
+  const indexes = new Map();
+  for (const rule of rules.filter((rule) => rule.slashRedirect)) {
+    const index = resolve(
+      directory,
+      "." + decodeURIComponent(rule.source),
+      "index.html",
+    );
+    const inside = (/** @type {string} */ path) => path.startsWith(root + sep);
+    if (
+      !inside(index) ||
+      !existsSync(index) ||
+      !statSync(index).isFile() ||
+      !inside(realpathSync(index))
+    )
+      fail(
+        rule.record,
+        rule.original,
+        "Slash redirect requires a built directory page inside the output directory.",
+      );
+    indexes.set(rule, index);
+  }
   const walk = (/** @type {string} */ dir) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const file = join(dir, entry.name);
@@ -227,7 +276,12 @@ export function assertRedirectAssets(rules, directory) {
           encoded.replace(/\.html$/i, ""),
           encoded.replace(/\/index\.html$/i, "/"),
         ])) {
-          assertRedirectPath(rules, candidate, file);
+          assertRedirectPath(
+            rules.filter((rule) => indexes.get(rule) !== resolve(file)),
+            candidate,
+            file,
+            false,
+          );
         }
       }
     }

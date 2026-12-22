@@ -249,3 +249,84 @@ test("mirror requires a site for nonempty CSV and rejects unknown/missing CLI ar
     run(dir, true, undefined, ["--wrong", "https://example.com"]).output,
   ).toContain("Usage:");
 });
+
+test.each([false, true])(
+  "directory slash 301 works in production and preview (mirror=%s)",
+  async (mirror) => {
+    const dir = await fixture(mirror);
+    await put(
+      dir,
+      mirror ? "mirror/contact/index.html" : "src/pages/contact.astro",
+      "<html><head><title>Contact</title></head><body>Contact</body></html>",
+    );
+    await put(
+      dir,
+      "redirects.csv",
+      "www.example.com/contact,https://example.com/contact/,301",
+    );
+    for (const env of ["production", undefined]) {
+      const result = run(dir, mirror, env);
+      expect(result.status, result.output).toBe(0);
+      expect(await readFile(dir + "/dist/_redirects", "utf8")).toBe(
+        "/contact /contact/ 301\n",
+      );
+    }
+  },
+);
+
+test.each([
+  ["wrong status", "example.com/contact,https://example.com/contact/,302"],
+  ["fragment", "example.com/contact,https://example.com/contact/#part,301"],
+  [
+    "query",
+    "example.com/contact,https://example.com/contact/?fixed=1,301,FALSE",
+  ],
+  ["external", "example.com/contact,https://other.example/contact/,301"],
+  [
+    "subpath",
+    "example.com/contact,https://example.com/contact/,301,TRUE,FALSE,TRUE,FALSE",
+  ],
+  ["self", "example.com/contact,https://example.com/contact,301"],
+  ["reverse", "example.com/contact/,https://example.com/contact,301"],
+  ["different target", "example.com/contact,https://example.com/other/,301"],
+])("slash exception rejects %s", async (_name, csv) => {
+  const dir = await fixture(true);
+  await put(dir, "mirror/contact/index.html", "<html>Contact</html>");
+  await put(dir, "redirects.csv", csv);
+  const result = run(dir, true);
+  expect(result.status, result.output).not.toBe(0);
+});
+
+test.each(["missing", "flat", "asset", "shared"])(
+  "slash exception requires only its directory page: %s",
+  async (kind) => {
+    const dir = await fixture(true);
+    if (kind === "flat" || kind === "shared")
+      await put(dir, "mirror/contact.html", "<html>Contact</html>");
+    if (kind === "asset") await put(dir, "mirror/contact", "asset");
+    if (kind === "shared")
+      await put(dir, "mirror/contact/index.html", "<html>Contact</html>");
+    await put(
+      dir,
+      "redirects.csv",
+      "example.com/contact,https://example.com/contact/,301",
+    );
+    const result = run(dir, true);
+    expect(result.status, result.output).not.toBe(0);
+  },
+);
+
+test("encoded directory source is checked against its decoded index", async () => {
+  const dir = await fixture(true);
+  await put(dir, "mirror/contact us/index.html", "<html>Contact</html>");
+  await put(
+    dir,
+    "redirects.csv",
+    "example.com/contact%20us,https://www.example.com/contact%20us/,301",
+  );
+  const result = run(dir, true);
+  expect(result.status, result.output).toBe(0);
+  expect(await readFile(dir + "/dist/_redirects", "utf8")).toBe(
+    "/contact%20us /contact%20us/ 301\n",
+  );
+});
