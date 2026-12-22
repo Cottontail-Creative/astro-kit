@@ -62,6 +62,22 @@ export { GET, prerender } from "@cottontail/astro-kit/robots.txt.ts";
 
 This public endpoint export still needs the integration's settings. If supplying your own robots file instead, it must retain disallow-all behavior in previews.
 
+## Analytics
+
+Add the optional GA4 component once in your layout's `<head>`:
+
+```astro
+---
+import Analytics from "@cottontail/astro-kit/Analytics.astro";
+---
+
+<Analytics measurementId="G-XXXX" />
+```
+
+`measurementId?: string` is the only prop; `AnalyticsProps` is exported from the package root. An omitted or empty ID renders nothing. Nonempty IDs must match `/^G-[A-Z0-9]+$/`; malformed IDs fail the build with a clear error, including in previews.
+
+The component requires `cottontailKit()` and uses its shared production setting, just like SEO and robots. It emits the async Google `gtag.js` loader and inline `dataLayer`/`gtag` initialization only in a production build with `SITE_ENV=production` (or the integration's explicit `siteEnv: "production"` override). Development and preview builds, including builds with `SITE_ENV` unset, emit nothing. The ID is JSON-encoded in the inline script. This is an opt-in analytics loader; sites own their consent and privacy UI.
+
 ## SEO and JSON-LD
 
 Optional root `seo.config.ts` supplies defaults:
@@ -235,7 +251,7 @@ The form posts to `<endpoint>/<encoded-site>/<encoded-name>`. Redirect props acc
 | `cf-turnstile-response`                                | Token added by Turnstile; verify server-side |
 | `.cf-turnstile` container with public site key         | Render the challenge                         |
 
-The Turnstile script `https://challenges.cloudflare.com/turnstile/v0/api.js` is loaded once per form page. It is the only executable client JavaScript added by the kit.
+The Turnstile script `https://challenges.cloudflare.com/turnstile/v0/api.js` is loaded once per form page. The optional Analytics component also adds executable client JavaScript when enabled.
 
 The separate private `static-forms` Worker must enforce the configured site's allowed submission origins, reject a filled honeypot, verify the token through Turnstile `siteverify`, and validate the submitted fields. Resolve local redirect fields against the accepted submission `Origin`, then enforce the site's allowed destination origins for both redirects. Never trust these hidden fields as authorization. Successful stored submissions return a 303 to the success destination; validation/Turnstile failures use the approved error destination with a reason code. Do not redirect to an unapproved destination even for an error.
 

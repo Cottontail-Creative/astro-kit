@@ -1,0 +1,30 @@
+---
+import settings from "virtual:cottontail-kit/settings";
+import type { AnalyticsProps } from "../index.ts";
+
+type Props = AnalyticsProps;
+
+const { measurementId } = Astro.props;
+if (
+  measurementId !== undefined &&
+  measurementId !== "" &&
+  !/^G-[A-Z0-9]+$/.test(measurementId)
+) {
+  throw new Error(
+    "Analytics measurementId must be a GA4 ID matching G-[A-Z0-9]+.",
+  );
+}
+const enabled = import.meta.env.PROD && settings.production && measurementId;
+const snippet = `window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag("js", new Date()); gtag("config", ${JSON.stringify(measurementId)});`;
+---
+
+{enabled && (
+  <>
+    <script
+      is:inline
+      async
+      src={`https://www.googletagmanager.com/gtag/js?id=${measurementId}`}
+    ></script>
+    <script is:inline set:html={snippet}></script>
+  </>
+)}

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add optional GA4 `Analytics.astro` with measurement ID validation and production-only output using the kit's shared environment settings.
+
 ## 1.0.0 — 2026-12-22
 
 - 1.0.0 marks the post-pilot stable contract.

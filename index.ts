@@ -18,6 +18,10 @@ import {
 export type { SeoDefaults, SeoProps } from "./seo/index.ts";
 export type { FormsConfig, FormProps } from "./forms/index.ts";
 
+export interface AnalyticsProps {
+  measurementId?: string;
+}
+
 export interface CottontailKitOptions {
   site?: string;
   siteEnv?: string;
