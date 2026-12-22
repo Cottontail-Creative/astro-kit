@@ -2,6 +2,7 @@ import type { Thing } from "schema-dts";
 
 /** Default export of the site's root seo.config.ts. */
 export interface SeoDefaults {
+  robots?: string;
   locale?: string;
   siteName?: string;
   titleTemplate?: string;
@@ -10,6 +11,7 @@ export interface SeoDefaults {
 }
 
 export interface SeoProps {
+  robots?: string;
   title: string;
   description: string;
   ogDescription?: string;
@@ -77,6 +79,10 @@ export function resolveSeo(
     ogImageHeight: props.ogImageHeight,
     canonical,
     noindex: !context.production || props.noindex === true,
+    robots:
+      !context.production || props.noindex === true
+        ? "noindex, nofollow"
+        : (props.robots ?? defaults.robots)?.trim() || undefined,
     ogImage: ogImage ? absoluteUrl(ogImage, context.site) : undefined,
     ogType: props.ogType ?? "website",
     siteName: defaults.siteName,

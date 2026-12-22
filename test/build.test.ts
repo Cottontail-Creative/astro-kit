@@ -7,12 +7,14 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const fixture = new URL("./fixtures/basic/", import.meta.url);
 const dist = new URL("dist/", fixture);
 
-async function build(siteEnv?: string, options = {}) {
+async function build(siteEnv?: string, options = {}, seoRobots?: string) {
   const env: NodeJS.ProcessEnv = {
     ...process.env,
     ASTRO_TELEMETRY_DISABLED: "1",
     FIXTURE_KIT_OPTIONS: JSON.stringify(options),
   };
+  delete env.FIXTURE_SEO_ROBOTS;
+  if (seoRobots !== undefined) env.FIXTURE_SEO_ROBOTS = seoRobots;
   delete env.SITE_ENV;
   if (siteEnv !== undefined) env.SITE_ENV = siteEnv;
   await rm(dist, { recursive: true, force: true });
@@ -255,3 +257,42 @@ test("rendered social tags preserve defaults and support independent overrides",
     /twitter:creator|og:image:width|og:image:height/,
   );
 });
+
+test.each(["production", undefined, "preview", "Production"])(
+  "robots defaults and overrides render safely for SITE_ENV=%s",
+  async (siteEnv) => {
+    const directives =
+      "max-snippet:-1, max-image-preview:standard, max-video-preview:-1";
+    const result = await build(siteEnv, {}, directives);
+    const override = await readFile(
+      new URL("robots-directives/index.html", dist),
+      "utf8",
+    );
+    const empty = await readFile(
+      new URL("robots-empty/index.html", dist),
+      "utf8",
+    );
+    const tags = (html: string) =>
+      html.match(/<meta name="robots"[^>]*>/g) ?? [];
+    if (siteEnv === "production") {
+      expect(tags(result.seo)).toEqual([
+        '<meta name="robots" content="' + directives + '">',
+      ]);
+      expect(tags(override)).toEqual([
+        '<meta name="robots" content="max-snippet:25">',
+      ]);
+      expect(tags(empty)).toEqual([]);
+    } else {
+      for (const html of [result.seo, override, empty]) {
+        expect(tags(html)).toEqual([
+          '<meta name="robots" content="noindex, nofollow">',
+        ]);
+        expect(html).not.toContain("max-snippet");
+        expect(html).not.toContain("max-image-preview");
+      }
+    }
+    expect(tags(result.privatePage)).toEqual([
+      '<meta name="robots" content="noindex, nofollow">',
+    ]);
+  },
+);

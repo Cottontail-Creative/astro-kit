@@ -118,6 +118,16 @@ import { organization } from "@cottontail/astro-kit/schema";
 
 URLs must resolve to HTTP(S). Tags include canonical, robots when needed, Open Graph title/description/URL/type/locale, optional site name/image, and Twitter card/title/description with optional site/image. JSON-LD is escaped for safe embedding in HTML and adds no executable client JavaScript.
 
+### Production robots directives
+
+Set `robots?: string` in `SeoDefaults` (`seo.config.ts`) for site-wide defaults on pages rendering `Seo`, or pass `robots?: string` to `Seo` for a page override.
+For example: `robots: "max-snippet:-1, max-image-preview:standard, max-video-preview:-1"`.
+The page value replaces the site default; an explicit empty or whitespace-only string suppresses it.
+With neither supplied, production emits no robots meta, as before.
+Only production emits these directives. Previews ignore both values and retain exactly one `noindex, nofollow` robots meta.
+The existing `noindex: true` prop also takes precedence in production, emitting only `noindex, nofollow`.
+This option does not change robots.txt or sitemap behavior.
+
 ### Preserving page social metadata
 
 The description key is required in content and Seo props; a missing or undefined description fails validation. Use an explicit empty string to omit description tags. Empty or whitespace-only values omit their tags; no fallback text is invented.

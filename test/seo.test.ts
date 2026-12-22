@@ -215,3 +215,39 @@ test("missing and undefined descriptions are rejected by types and at runtime", 
     resolveSeo({ title: "Page", description: undefined }, {}, context);
   }).toThrow("description string");
 });
+
+test("production robots use page then site defaults, with explicit empty suppression", () => {
+  expect(resolveSeo(props, {}, context).robots).toBeUndefined();
+  expect(resolveSeo(props, { robots: "max-snippet:-1" }, context).robots).toBe(
+    "max-snippet:-1",
+  );
+  expect(
+    resolveSeo(
+      { ...props, robots: "max-image-preview:standard" },
+      { robots: "max-snippet:-1" },
+      context,
+    ).robots,
+  ).toBe("max-image-preview:standard");
+  for (const robots of ["", "   "])
+    expect(
+      resolveSeo({ ...props, robots }, { robots: "max-snippet:-1" }, context)
+        .robots,
+    ).toBeUndefined();
+  expect(
+    resolveSeo(
+      { ...props, noindex: true, robots: "index, follow" },
+      { robots: "max-snippet:-1" },
+      context,
+    ).robots,
+  ).toBe("noindex, nofollow");
+});
+test("preview ignores all robots directives even with noindex false", () => {
+  for (const robots of [undefined, "", "index, follow", "max-snippet:-1"])
+    expect(
+      resolveSeo(
+        { ...props, robots, noindex: false },
+        { robots: "max-image-preview:standard" },
+        { ...context, production: false },
+      ).robots,
+    ).toBe("noindex, nofollow");
+});
